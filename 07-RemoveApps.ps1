@@ -1,4 +1,11 @@
-﻿# Запускати від імені адміністратора
+﻿# Перезапуск від імені адміністратора, якщо прав немає
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    exit
+}
+# Скрипт
 $apps = @(
     "Microsoft.WindowsFeedbackHub"       # Feedback Hub
     "Microsoft.BingSearch"               # Microsoft Bing
