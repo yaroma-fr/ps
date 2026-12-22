@@ -36,3 +36,5 @@ Get-WindowsCapability -Online -Name "App.Support.QuickAssist*" |
 
 # щоб новий Outlook не повернувся
 Remove-Item "HKLM:\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\OutlookUpdate" -Recurse -Force -ErrorAction SilentlyContinue
+
+Read-Host "Готово. Натисніть Enter для виходу"
