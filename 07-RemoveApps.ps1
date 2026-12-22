@@ -1,4 +1,4 @@
-# Запускати від імені адміністратора
+﻿# Запускати від імені адміністратора
 $apps = @(
     "Microsoft.WindowsFeedbackHub"       # Feedback Hub
     "Microsoft.BingSearch"               # Microsoft Bing
