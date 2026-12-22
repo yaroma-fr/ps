@@ -95,15 +95,11 @@ $Apps = @(
     @{ Name = "7-Zip";                  Id = "7zip.7zip" }
     @{ Name = "Google Chrome";          Id = "Google.Chrome" }
     @{ Name = "VLC";                    Id = "VideoLAN.VLC" }
-    @{ Name = "PDF24 Creator";          Id = "geeksoftwareGmbH.PDF24Creator" }
     @{ Name = "IrfanView";              Id = "IrfanSkiljan.IrfanView" }
     @{ Name = "IrfanView Plugins";      Id = "IrfanSkiljan.IrfanView.Plugins" }
     @{ Name = "HP Support Assistant";   Id = "HPInc.HPSupportAssistant" }
     @{ Name = "Intel Driver Assistant"; Id = "Intel.IntelDriverAndSupportAssistant" }
     @{ Name = "Microsoft 365 Apps";     Id = "Microsoft.Office" }
-    @{ Name = "Zoom Workplace";         Id = "Zoom.Zoom.EXE" }
-    @{ Name = "Viber";        Id = "Rakuten.Viber" }
-    @{ Name = "Telegram";    Id = "Telegram.TelegramDesktop" }
 )
 
 # ==========================================
@@ -121,8 +117,67 @@ $list.Location = New-Object System.Drawing.Point(10,10)
 $list.Size = New-Object System.Drawing.Size(460,380)
 $list.CheckOnClick = $true
 
-foreach ($app in $Apps) {
-    [void]$list.Items.Add($app.Name,$true)
+function Test-Office {
+    $key = "HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration"
+    [bool](Get-ItemProperty $key -ErrorAction SilentlyContinue).ProductReleaseIds
+}
+
+function Install-Office {
+    if (Test-Office) {
+        Write-Host "[SKIP] Office вже встановлено" -ForegroundColor Yellow
+        Write-Log "[SKIP] Office вже встановлено"
+        return
+    }
+
+    try {
+        $dir = "$env:TEMP\ODT"
+        New-Item $dir -ItemType Directory -Force | Out-Null
+
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = "SilentlyContinue"
+        Invoke-WebRequest "https://officecdn.microsoft.com/pr/wsus/setup.exe" `
+            -OutFile "$dir\setup.exe" -UseBasicParsing -ErrorAction Stop
+
+        if ((Get-AuthenticodeSignature "$dir\setup.exe").Status -ne "Valid") {
+            throw "Недійсний підпис setup.exe"
+        }
+
+        @"
+<Configuration>
+  <Add OfficeClientEdition="64" Channel="Current">
+    <Product ID="O365ProPlusRetail">
+      <Language ID="uk-ua" />
+    </Product>
+  </Add>
+  <Display Level="None" AcceptEULA="TRUE" />
+  <Property Name="FORCEAPPSHUTDOWN" Value="TRUE" />
+</Configuration>
+"@ | Set-Content "$dir\config.xml" -Encoding UTF8
+
+        foreach ($try in 1..2) {
+            Write-Host "Встановлюємо Office, спроба $try..." -ForegroundColor Cyan
+            $p = Start-Process "$dir\setup.exe" `
+                -ArgumentList "/configure `"$dir\config.xml`"" -Wait -PassThru
+
+            if ($p.ExitCode -eq 0 -and (Test-Office)) {
+                Write-Host "[OK] Office встановлено" -ForegroundColor Green
+                Write-Log "[OK] Office встановлено"
+                return
+            }
+            Write-Log "Office: спроба $try, код $($p.ExitCode)"
+            Start-Sleep -Seconds 60
+        }
+        Write-Log "[FAIL] Office"
+    }
+    catch {
+        Write-Log "[ERROR] Office - $($_.Exception.Message)"
+    }
+}
+
+foreach ($App in $SelectedApps)
+{
+    if ($App.Id -eq "Microsoft.Office") { Install-Office }
+    else { Install-App -Name $App.Name -Id $App.Id }
 }
 
 $form.Controls.Add($list)
