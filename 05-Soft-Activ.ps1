@@ -174,10 +174,8 @@ function Install-Office {
     }
 }
 
-foreach ($App in $SelectedApps)
-{
-    if ($App.Id -eq "Microsoft.Office") { Install-Office }
-    else { Install-App -Name $App.Name -Id $App.Id }
+foreach ($app in $Apps) {
+    [void]$list.Items.Add($app.Name,$true)
 }
 
 $form.Controls.Add($list)
@@ -309,9 +307,8 @@ function Install-App {
 
 foreach ($App in $SelectedApps)
 {
-    Install-App `
-        -Name $App.Name `
-        -Id $App.Id
+    if ($App.Id -eq "Microsoft.Office") { Install-Office }
+    else { Install-App -Name $App.Name -Id $App.Id }
 }
 
 Write-Log "=== Завершено ==="
